@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Layout from "../components/Layout";
-import { FaSearch, FaTable, FaColumns, FaTags, FaChevronRight, FaDatabase } from "react-icons/fa";
+import { FaSearch, FaTable, FaColumns, FaTags, FaChevronRight, FaDatabase, FaCogs } from "react-icons/fa";
+import { PlatformBadge, PlatformIcon } from "../components/PlatformIcon";
+import { MaterializationBadge } from "../components/AssetBadges";
 
 const ModelSearchPage = () => {
   const [models, setModels] = useState([]);
@@ -298,15 +300,7 @@ const ModelSearchPage = () => {
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-4">
-                        <div
-                          className="flex items-center justify-center w-10 h-10 rounded-lg"
-                          style={{ background: 'var(--color-surface)' }}
-                        >
-                          <FaTable
-                            size={16}
-                            style={{ color: 'var(--color-text-tertiary)' }}
-                          />
-                        </div>
+                        <PlatformIcon platform="dbt" size={18} />
                         <div>
                           <h3
                             className="text-base font-medium mb-1"
@@ -334,25 +328,21 @@ const ModelSearchPage = () => {
                               </span>
                             </p>
                           )}
-                          {model.config?.materialized && (
+                          <div className="flex items-center gap-2 mt-2">
                             <span
-                              className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium mt-2"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium"
                               style={{
-                                background: model.config.materialized === 'table'
-                                  ? 'rgba(245, 158, 11, 0.15)'
-                                  : model.config.materialized === 'view'
-                                  ? 'rgba(34, 197, 94, 0.15)'
-                                  : 'var(--color-surface)',
-                                color: model.config.materialized === 'table'
-                                  ? 'var(--color-warning)'
-                                  : model.config.materialized === 'view'
-                                  ? 'var(--color-success)'
-                                  : 'var(--color-text-tertiary)',
+                                background: 'rgba(59, 130, 246, 0.15)',
+                                color: '#3b82f6',
                               }}
                             >
-                              {model.config.materialized}
+                              <FaCogs size={10} />
+                              Transformation
                             </span>
-                          )}
+                            {model.config?.materialized && (
+                              <MaterializationBadge materialization={model.config.materialized} size="xs" />
+                            )}
+                          </div>
                         </div>
                       </div>
                       <div

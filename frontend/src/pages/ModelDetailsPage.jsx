@@ -3,7 +3,9 @@ import { useParams, useNavigate } from "react-router-dom";
 import SyntaxHighlighter from "react-syntax-highlighter";
 import { atomOneDark } from "react-syntax-highlighter/dist/esm/styles/hljs";
 import Layout from "../components/Layout";
-import { FaTable, FaCode, FaColumns, FaArrowLeft, FaDatabase, FaTags, FaKey } from "react-icons/fa";
+import { FaTable, FaCode, FaColumns, FaArrowLeft, FaDatabase, FaTags, FaKey, FaProjectDiagram } from "react-icons/fa";
+import { PlatformBadge } from "../components/PlatformIcon";
+import { LayerBadge, MaterializationBadge } from "../components/AssetBadges";
 
 const ModelDetails = () => {
   const { modelName } = useParams();
@@ -105,6 +107,7 @@ const ModelDetails = () => {
   const tabs = [
     { id: 'columns', label: 'Columns', icon: FaColumns, count: columns.length },
     { id: 'sql', label: 'SQL Code', icon: FaCode },
+    { id: 'lineage', label: 'Lineage', icon: FaProjectDiagram },
   ];
 
   return (
@@ -167,12 +170,9 @@ const ModelDetails = () => {
                   {general.description || "No description available"}
                 </p>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium"
-                    style={{ background: matStyle.bg, color: matStyle.color }}
-                  >
-                    {general.materialized || "Unknown"}
-                  </span>
+                  <PlatformBadge platform="dbt" size="sm" />
+                  <LayerBadge layer="transformation" size="sm" />
+                  <MaterializationBadge materialization={general.materialized} size="sm" />
                   <span
                     className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium"
                     style={{ background: 'var(--color-surface)', color: 'var(--color-text-secondary)' }}
@@ -473,6 +473,38 @@ const ModelDetails = () => {
                   >
                     {sql.raw_code || "-- No SQL code available"}
                   </SyntaxHighlighter>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'lineage' && (
+              <div className="animate-fade-in">
+                <div className="flex flex-col items-center justify-center py-8">
+                  <div
+                    className="flex items-center justify-center w-14 h-14 rounded-xl mb-4"
+                    style={{
+                      background: 'linear-gradient(135deg, #22c55e 0%, #3b82f6 50%, #f59e0b 100%)',
+                    }}
+                  >
+                    <FaProjectDiagram size={24} className="text-white" />
+                  </div>
+                  <p
+                    className="text-sm mb-4"
+                    style={{ color: 'var(--color-text-secondary)' }}
+                  >
+                    View full lineage for <strong>{general.name || modelName}</strong>
+                  </p>
+                  <button
+                    onClick={() => navigate(`/cross-platform-lineage?asset=dbt.${modelName}`)}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200"
+                    style={{
+                      background: 'var(--color-accent)',
+                      color: 'white',
+                    }}
+                  >
+                    <FaProjectDiagram size={12} />
+                    Open in Cross-Platform Lineage
+                  </button>
                 </div>
               </div>
             )}
