@@ -1,38 +1,72 @@
-mod routes;
+//! Data Catalog Backend
+//!
+//! A unified data catalog service that aggregates metadata from multiple
+//! data platforms including:
+//!
+//! - **Sources**: PostgreSQL, Snowflake, BigQuery, S3, etc.
+//! - **Transformations**: dbt, Dataform, SQLMesh
+//! - **Exposures**: Tableau, Looker, Metabase, etc.
+
+mod api;
+mod connectors;
+mod domain;
+mod error;
+mod services;
+
+// Keep legacy modules for backwards compatibility during transition
 mod dbt;
-mod models;
 mod lineage;
+mod models;
+mod routes;
 mod utils;
 
-use axum::{Router, Server};
 use std::net::SocketAddr;
-use tower_http::cors::{CorsLayer, Any};
-use env_logger;
+use std::sync::Arc;
 
+use axum::http::{header, Method};
+use tower_http::cors::{Any, CorsLayer};
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+use api::{create_router, handlers::AppState};
 
 #[tokio::main]
 async fn main() {
-    env_logger::init();
+    // Initialize tracing
+    tracing_subscriber::registry()
+        .with(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "data_catalog_backend=info,tower_http=info".into()),
+        )
+        .with(tracing_subscriber::fmt::layer())
+        .init();
 
+    tracing::info!("Starting Data Catalog Backend v2.0");
+    tracing::info!("Supported platforms: dbt, PostgreSQL, Snowflake, BigQuery, Tableau, Looker");
 
-    // Initialize routes
-    let app = Router::new()
-        .merge(routes::init_routes())
-        // Add CORS middleware
-        .layer(
-            CorsLayer::new()
-                .allow_origin(Any) // Allow any origin for development; restrict in production
-                .allow_methods(Any) // Allow any HTTP method
-                .allow_headers(Any), // Allow any headers
-        );
+    // Create application state
+    let state = Arc::new(AppState::new());
 
-    // Define server address
+    // Initialize default connectors
+    if let Err(e) = state.initialize_default_connectors().await {
+        tracing::warn!("Failed to initialize default connectors: {}", e);
+        tracing::info!("Falling back to legacy dbt-only mode");
+    } else {
+        tracing::info!("Default connectors initialized successfully");
+    }
+
+    // Configure CORS
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE, Method::OPTIONS])
+        .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION, header::ACCEPT]);
+
+    // Build router with new architecture
+    let app = create_router(state).layer(cors);
+
+    // Start server
     let addr = SocketAddr::from(([0, 0, 0, 0], 3000));
-    println!("Server running at http://{}", addr);
+    tracing::info!("Server listening on http://{}", addr);
 
-    // Run server
-    Server::bind(&addr)
-        .serve(app.into_make_service())
-        .await
-        .unwrap();
+    let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
+    axum::serve(listener, app).await.unwrap();
 }
